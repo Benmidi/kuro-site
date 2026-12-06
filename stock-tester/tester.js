@@ -1,6 +1,6 @@
 // KURO stock tester: develops the webcam through any stock given as JSON.
 // The shader follows Kuro/Film/Film.metal (develop + filmFragment) in one pass.
-import { LoopClock, exposure, filled, findStocks, motionLabel, problems, randomSeed } from './film.js?v=2';
+import { LoopClock, exposure, filled, findStocks, motionLabel, problems, randomSeed } from './film.js?v=3';
 
 const $ = id => document.getElementById(id);
 const FRAME_W = 540, FRAME_H = 720;   // the apps' film frame, which sets the size of the grain

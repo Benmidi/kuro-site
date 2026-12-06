@@ -136,6 +136,7 @@ const STOCK = {
 const AIR = { name: 'text', kanji: 'text', blur: 'number', ink: 'color', layers: 'list' };
 const LAYER = { hex: 'color', x: 'number', y: 'number' };
 const PAIR = { a: 'color', b: 'color' };
+const DUO_TONE_PAIR = { shadow: 'color', highlight: 'color' };
 const CURVE = { lift: 'number', white: 'number', gamma: 'number', k: 'number' };
 const CADENCE = {
   fps: 'number', mode: 'mode', stutter: 'flag', dt: 'number', quietPasses: 'wholes', swapChance: 'number',
@@ -179,6 +180,17 @@ export function problems(s) {
   if (isObject(s.pair)) check(s.pair, PAIR, 'Pair', out);
   // How its posts fade on the feed: "light" or "dark". Left out, or a word the apps don't know, is dark.
   if (s.fades != null && typeof s.fades !== 'string') out.push('"fades" must be text');
+  // What its loops are: "lenticular", or a loop. Left out, or a word the apps don't know, is a loop.
+  if (s.type != null && typeof s.type !== 'string') out.push('"type" must be text');
+  if (s.colorPathRemoved != null && typeof s.colorPathRemoved !== 'boolean') out.push('"colorPathRemoved" must be a flag');
+  if (s.colorPath != null) {
+    if (s.colorPathRemoved === true) out.push('A removed color path cannot contain pairs');
+    if (!Array.isArray(s.colorPath) || s.colorPath.length < 2 || s.colorPath.length > 4) {
+      out.push('"colorPath" needs two to four pairs');
+    } else {
+      s.colorPath.forEach((pair, i) => check(pair, DUO_TONE_PAIR, `Duo-tone pair ${i + 1}`, out));
+    }
+  }
   if (s.cadence != null) out.push(...cadenceProblems(s.cadence));
   if (s.season != null && check(s.season, SEASON, 'Season', out)) {
     check(s.season.open, MONTH_DAY, 'Season open', out);
@@ -223,6 +235,13 @@ export function filled(s) {
 
 /** What a stock card says about motion. */
 export function motionLabel(s) {
-  const c = playback(s);
-  return `${Math.trunc(c.fps)} FPS · ${c.mode === 'bounce' ? 'BOOMERANG' : c.stutter ? 'STUTTER' : 'LOOP'}`;
+  const c = playback(s), plays = c.mode === 'bounce' ? 'BOOMERANG' : c.stutter ? 'STUTTER' : 'LOOP';
+  // A lenticular has no speed: its cadence sets how far the phone turns to go once round.
+  return s.type === 'lenticular' ? `LENTICULAR · ${Math.round(lenticularZone(c))}° · ${plays}` : `${Math.trunc(c.fps)} FPS · ${plays}`;
+}
+
+/** The degrees a lenticular stock's print turns through to show every strip once (`Cadence.lenticularZone`). */
+export function lenticularZone(c) {
+  const n = c.shown.length, strips = (c.mode === 'bounce' && n > 2 ? 2 * n - 2 : n) + (c.stutter && n > 2 ? 1 : 0);
+  return Math.min(56, Math.max(12, strips * 48 / c.fps));
 }
